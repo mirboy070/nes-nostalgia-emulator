@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NES Nostalgia - Simple NES Emulator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            background: #1a1a1a;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            max-width: 600px;
+            width: 100%;
+        }
+
+        h1 {
+            color: #fff;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .subtitle {
+            color: #aaa;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .screen {
+            background: #000;
+            border: 3px solid #333;
+            width: 100%;
+            aspect-ratio: 4/3;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.8);
+        }
+
+        .controls {
+            margin-bottom: 20px;
+        }
+
+        .control-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            color: #fff;
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        input[type="file"] {
+            width: 100%;
+            padding: 10px;
+            background: #2a2a2a;
+            border: 2px solid #444;
+            color: #fff;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        input[type="file"]::file-selector-button {
+            background: #667eea;
+            color: white;
+            padding: 8px 16px;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+            margin-right: 10px;
+            font-weight: bold;
+        }
+
+        input[type="file"]::file-selector-button:hover {
+            background: #764ba2;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px 20px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background: #764ba2;
+        }
+
+        button:disabled {
+            background: #444;
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+
+        .info-panel {
+            background: #2a2a2a;
+            border: 1px solid #444;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            font-size: 12px;
+            font-family: 'Courier New', monospace;
+            color: #0f0;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .info-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .label {
+            color: #0f0;
+            font-weight: bold;
+        }
+
+        .value {
+            color: #0f0;
+        }
+
+        .keyboard-layout {
+            background: #2a2a2a;
+            border: 1px solid #444;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            font-size: 12px;
+            color: #aaa;
+        }
+
+        .keyboard-layout h3 {
+            color: #fff;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+
+        .key-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+        }
+
+        .key-item {
+            background: #1a1a1a;
+            border: 1px solid #555;
+            padding: 5px 10px;
+            border-radius: 3px;
+            font-size: 11px;
+            color: #888;
+        }
+
+        .status {
+            text-align: center;
+            color: #0f0;
+            font-size: 12px;
+            font-family: 'Courier New', monospace;
+            margin-bottom: 15px;
+        }
+
+        .status.error {
+            color: #f00;
+        }
+
+        .status.success {
+            color: #0f0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎮 NES Nostalgia</h1>
+        <p class="subtitle">A simple NES emulator written in pure HTML/CSS/JavaScript</p>
+
+        <canvas id="screen" class="screen" width="256" height="240"></canvas>
+
+        <div class="status" id="status">Ready to load ROM</div>
+
+        <div class="controls">
+            <div class="control-group">
+                <label for="romFile">Load ROM File (.nes):</label>
+                <input type="file" id="romFile" accept=".nes">
+            </div>
+
+            <div class="button-group">
+                <button id="playBtn" onclick="startEmulation()" disabled>▶ Start</button>
+                <button id="pauseBtn" onclick="pauseEmulation()" disabled>⏸ Pause</button>
+                <button id="resetBtn" onclick="resetEmulation()" disabled>⟲ Reset</button>
+            </div>
+
+            <div class="info-panel">
+                <div class="info-row">
+                    <span class="label">CPU Cycles:</span>
+                    <span class="value" id="cycles">0</span>
+                </div>
+                <div class="info-row">
+                    <span class="label">PC (Program Counter):</span>
+                    <span class="value" id="pc">$0000</span>
+                </div>
+                <div class="info-row">
+                    <span class="label">A (Accumulator):</span>
+                    <span class="value" id="regA">$00</span>
+                </div>
+                <div class="info-row">
+                    <span class="label">X Register:</span>
+                    <span class="value" id="regX">$00</span>
+                </div>
+                <div class="info-row">
+                    <span class="label">Y Register:</span>
+                    <span class="value" id="regY">$00</span>
+                </div>
+                <div class="info-row">
+                    <span class="label">Stack Pointer:</span>
+                    <span class="value" id="sp">$FF</span>
+                </div>
+                <div class="info-row">
+                    <span class="label">Status Flags:</span>
+                    <span class="value" id="flags">NV-BDIZC</span>
+                </div>
+            </div>
+
+            <div class="keyboard-layout">
+                <h3>Keyboard Controls</h3>
+                <div class="key-row">
+                    <div class="key-item">↑ = W</div>
+                    <div class="key-item">↓ = S</div>
+                    <div class="key-item">← = A</div>
+                    <div class="key-item">→ = D</div>
+                </div>
+                <div class="key-row">
+                    <div class="key-item">Start = Enter</div>
+                    <div class="key-item">Select = Space</div>
+                </div>
+                <div class="key-row">
+                    <div class="key-item">A Button = Z</div>
+                    <div class="key-item">B Button = X</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // NES 6502 CPU Emulator
+        class CPU {
+            constructor() {
+                // Registers
+                this.A = 0;        // Accumulator
+                this.X = 0;        // X Register
+                this.Y = 0;        // Y Register
+                this.PC = 0x8000;  // Program Counter
+                this.SP = 0xFF;    // Stack Pointer
+                this.P = 0x24;     // Status Flags (NV-BDIZC)
+
+                // Memory
+                this.memory = new Uint8Array(0x10000); // 64KB
+                this.cycles = 0;
+
+                // Instruction set
+                this.instructionSet = {
+                    0x00: { name: 'BRK', cycles: 7, op: () => this.BRK() },
+                    0x01: { name: 'ORA', cycles: 6, op: () => this.ORA() },
+                    0x05: { name: 'ORA', cycles: 3, op: () => this.ORA() },
+                    0x08: { name: 'PHP', cycles: 3, op: () => this.PHP() },
+                    0x09: { name: 'ORA', cycles: 2, op: () => this.ORA() },
+                    0x0A: { name: 'ASL', cycles: 2, op: () => this.ASL() },
+                    0x0D: { name: 'ORA', cycles: 4, op: () => this.ORA() },
+                    0x10: { name: 'BPL', cycles: 2, op: () => this.BPL() },
+                    0x18: { name: 'CLC', cycles: 2, op: () => this.CLC() },
+                    0x20: { name: 'JSR', cycles: 6, op: () => this.JSR() },
+                    0xA9: { name: 'LDA', cycles: 2, op: () => this.LDA_imm() },
+                    0xEA: { name: 'NOP', cycles: 2, op: () => this.NOP() },
+                };
+            }
+
+            // Load ROM into memory
+            loadROM(data) {
+                // Simple iNES format loader (skip 16-byte header)
+                const romStart = 0x8000;
+                const romData = new Uint8Array(data);
+                const header = romData.slice(0, 16);
+
+                // Verify iNES header
+                if (header[0] !== 0x4E || header[1] !== 0x45 || header[2] !== 0x53 || header[3] !== 0x1A) {
+                    throw new Error('Invalid iNES ROM format');
+                }
+
+                // Load PRG ROM (16KB blocks)
+                const prgSize = header[4] * 16384;
+                const prgData = romData.slice(16, 16 + prgSize);
+                this.memory.set(prgData, romStart);
+
+                this.PC = this.memory[0xFFFD] << 8 | this.memory[0xFFFC];
+                console.log(`ROM loaded: ${prgSize} bytes, PC: $${this.PC.toString(16).toUpperCase()}`);
+            }
+
+            // Execute one cycle
+            step() {
+                const opcode = this.memory[this.PC];
+                const instruction = this.instructionSet[opcode] || { name: 'UNKNOWN', cycles: 1, op: () => this.NOP() };
+
+                instruction.op();
+                this.cycles += instruction.cycles;
+                this.PC++;
+                this.PC &= 0xFFFF;
+
+                return instruction;
+            }
+
+            // 6502 Instructions (simplified)
+            NOP() { }
+            BRK() { this.setFlag('B', 1); }
+            CLC() { this.setFlag('C', 0); }
+            LDA_imm() { this.A = this.memory[++this.PC]; this.updateZN(this.A); }
+            ORA() { this.A |= this.memory[++this.PC]; this.updateZN(this.A); }
+            ASL() { this.A <<= 1; this.A &= 0xFF; this.updateZN(this.A); }
+            PHP() { this.push(this.P); }
+            JSR() { this.PC += 2; this.push((this.PC >> 8) & 0xFF); this.push(this.PC & 0xFF); }
+            BPL() { if (!this.getFlag('N')) this.PC += 2; }
+
+            push(value) { this.memory[0x0100 + this.SP] = value & 0xFF; this.SP--; this.SP &= 0xFF; }
+            pull() { this.SP++; this.SP &= 0xFF; return this.memory[0x0100 + this.SP]; }
+
+            setFlag(flag, value) {
+                const flags = { 'N': 7, 'V': 6, 'B': 4, 'D': 3, 'I': 2, 'Z': 1, 'C': 0 };
+                if (value) {
+                    this.P |= (1 << flags[flag]);
+                } else {
+                    this.P &= ~(1 << flags[flag]);
+                }
+            }
+
+            getFlag(flag) {
+                const flags = { 'N': 7, 'V': 6, 'B': 4, 'D': 3, 'I': 2, 'Z': 1, 'C': 0 };
+                return (this.P >> flags[flag]) & 1;
+            }
+
+            updateZN(value) {
+                this.setFlag('Z', value === 0 ? 1 : 0);
+                this.setFlag('N', (value & 0x80) ? 1 : 0);
+            }
+
+            getFlagsString() {
+                return (this.getFlag('N') ? 'N' : 'n') +
+                       (this.getFlag('V') ? 'V' : 'v') +
+                       '-' +
+                       (this.getFlag('B') ? 'B' : 'b') +
+                       (this.getFlag('D') ? 'D' : 'd') +
+                       (this.getFlag('I') ? 'I' : 'i') +
+                       (this.getFlag('Z') ? 'Z' : 'z') +
+                       (this.getFlag('C') ? 'C' : 'c');
+            }
+        }
+
+        // PPU (Picture Processing Unit) - Simple graphics
+        class PPU {
+            constructor(canvas) {
+                this.canvas = canvas;
+                this.ctx = canvas.getContext('2d');
+                this.vram = new Uint8Array(0x4000); // 16KB VRAM
+                this.frame = 0;
+                this.scanline = 0;
+            }
+
+            render() {
+                this.ctx.fillStyle = '#1a1a1a';
+                this.ctx.fillRect(0, 0, 256, 240);
+
+                // Draw a simple test pattern
+                this.ctx.fillStyle = '#0f0';
+                this.ctx.fillRect(50 + Math.sin(this.frame / 10) * 20, 100, 20, 20);
+                this.ctx.fillRect(150, 100 + Math.cos(this.frame / 10) * 20, 20, 20);
+
+                // Draw status text
+                this.ctx.fillStyle = '#fff';
+                this.ctx.font = '12px Courier New';
+                this.ctx.fillText(`Frame: ${this.frame}`, 10, 20);
+
+                this.frame++;
+            }
+        }
+
+        // Gamepad Controller
+        class Controller {
+            constructor() {
+                this.buttons = {
+                    'A': false,      // Z
+                    'B': false,      // X
+                    'Start': false,  // Enter
+                    'Select': false, // Space
+                    'Up': false,     // W
+                    'Down': false,   // S
+                    'Left': false,   // A
+                    'Right': false   // D
+                };
+
+                this.keyMap = {
+                    'z': 'A', 'x': 'B', 'Enter': 'Start', ' ': 'Select',
+                    'w': 'Up', 's': 'Down', 'a': 'Left', 'd': 'Right'
+                };
+
+                this.setupListeners();
+            }
+
+            setupListeners() {
+                document.addEventListener('keydown', (e) => {
+                    const button = this.keyMap[e.key];
+                    if (button) {
+                        this.buttons[button] = true;
+                        e.preventDefault();
+                    }
+                });
+
+                document.addEventListener('keyup', (e) => {
+                    const button = this.keyMap[e.key];
+                    if (button) {
+                        this.buttons[button] = false;
+                        e.preventDefault();
+                    }
+                });
+            }
+        }
+
+        // Global state
+        let cpu = null;
+        let ppu = null;
+        let controller = null;
+        let running = false;
+        let romLoaded = false;
+        let animationId = null;
+
+        // Initialize
+        function init() {
+            const canvas = document.getElementById('screen');
+            ppu = new PPU(canvas);
+            controller = new Controller();
+            cpu = new CPU();
+
+            document.getElementById('romFile').addEventListener('change', handleRomLoad);
+        }
+
+        // Handle ROM file loading
+        function handleRomLoad(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    cpu.loadROM(e.target.result);
+                    romLoaded = true;
+                    updateStatus('ROM loaded successfully!', 'success');
+                    document.getElementById('playBtn').disabled = false;
+                    document.getElementById('resetBtn').disabled = false;
+                } catch (error) {
+                    updateStatus(`Error: ${error.message}`, 'error');
+                    romLoaded = false;
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // Start emulation
+        function startEmulation() {
+            if (!romLoaded) return;
+            running = true;
+            document.getElementById('playBtn').disabled = true;
+            document.getElementById('pauseBtn').disabled = false;
+            updateStatus('Emulation running...', 'success');
+            emuLoop();
+        }
+
+        // Pause emulation
+        function pauseEmulation() {
+            running = false;
+            document.getElementById('playBtn').disabled = false;
+            document.getElementById('pauseBtn').disabled = true;
+            updateStatus('Emulation paused', '');
+            if (animationId) cancelAnimationFrame(animationId);
+        }
+
+        // Reset emulation
+        function resetEmulation() {
+            running = false;
+            cpu = new CPU();
+            if (romLoaded) {
+                const romFile = document.getElementById('romFile');
+                if (romFile.files.length > 0) {
+                    const reader = new FileReader();
+                    reader.onload = (e) => cpu.loadROM(e.target.result);
+                    reader.readAsArrayBuffer(romFile.files[0]);
+                }
+            }
+            document.getElementById('playBtn').disabled = !romLoaded;
+            document.getElementById('pauseBtn').disabled = true;
+            updateStatus('Emulation reset', '');
+            updateUI();
+        }
+
+        // Emulation loop
+        function emuLoop() {
+            if (!running) return;
+
+            // Execute CPU cycles per frame
+            for (let i = 0; i < 100; i++) {
+                if (running) cpu.step();
+            }
+
+            // Render PPU
+            ppu.render();
+            updateUI();
+
+            animationId = requestAnimationFrame(emuLoop);
+        }
+
+        // Update UI with CPU state
+        function updateUI() {
+            document.getElementById('cycles').textContent = cpu.cycles.toString();
+            document.getElementById('pc').textContent = '$' + cpu.PC.toString(16).toUpperCase().padStart(4, '0');
+            document.getElementById('regA').textContent = '$' + cpu.A.toString(16).toUpperCase().padStart(2, '0');
+            document.getElementById('regX').textContent = '$' + cpu.X.toString(16).toUpperCase().padStart(2, '0');
+            document.getElementById('regY').textContent = '$' + cpu.Y.toString(16).toUpperCase().padStart(2, '0');
+            document.getElementById('sp').textContent = '$' + cpu.SP.toString(16).toUpperCase().padStart(2, '0');
+            document.getElementById('flags').textContent = cpu.getFlagsString();
+        }
+
+        // Update status message
+        function updateStatus(msg, cssClass) {
+            const statusEl = document.getElementById('status');
+            statusEl.textContent = msg;
+            statusEl.className = 'status ' + cssClass;
+        }
+
+        // Start
+        init();
+        updateUI();
+    </script>
+</body>
+</html>
